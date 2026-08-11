@@ -59,8 +59,8 @@ function roundRect(cr, x, y, w, h, r) {
     cr.closePath();
 }
 
-/* Une jauge : piste arrondie, remplissage coloré, repère facultatif. */
-function drawGauge(cr, x, y, w, h, percent, sev, trackAlpha, markPercent, fillAlpha = 1) {
+/* Une jauge : piste arrondie, remplissage coloré à la largeur exacte. */
+function drawGauge(cr, x, y, w, h, percent, sev, trackAlpha, fillAlpha = 1) {
     roundRect(cr, x, y, w, h, h / 2);
     cr.setSourceRGBA(0.55, 0.55, 0.58, trackAlpha);
     cr.fill();
@@ -78,13 +78,6 @@ function drawGauge(cr, x, y, w, h, percent, sev, trackAlpha, markPercent, fillAl
         cr.setSourceRGBA(c[0], c[1], c[2], fillAlpha);
         cr.fill();
         cr.restore();
-    }
-
-    if (markPercent !== null && markPercent !== undefined) {
-        const mx = x + (w * Math.max(0, Math.min(100, markPercent))) / 100;
-        cr.rectangle(Math.min(mx, x + w - 1.5), y, 1.5, h);
-        cr.setSourceRGBA(1, 1, 1, 0.5);
-        cr.fill();
     }
 }
 
@@ -280,7 +273,7 @@ class LlmIndicator extends PanelMenu.Button {
         /* Sans aucune valeur connue : un tiret. Avec des valeurs périmées :
            la vraie jauge, atténuée — mieux vaut un chiffre daté que rien. */
         if (!acc || !(acc.windows || []).length) {
-            drawGauge(cr, 0, y, width, BAR_H, 0, 'unknown', 0.2, null);
+            drawGauge(cr, 0, y, width, BAR_H, 0, 'unknown', 0.2);
             cr.rectangle(width / 2 - 4, y + BAR_H / 2 - 0.75, 8, 1.5);
             cr.setSourceRGBA(0.96, 0.76, 0.07, 0.9);
             cr.fill();
@@ -291,10 +284,8 @@ class LlmIndicator extends PanelMenu.Button {
         }
 
         const head = acc.headline ?? 0;
-        const others = acc.windows.map(w => w.percent).filter(p => Math.abs(p - head) > 4);
-        const mark = others.length ? Math.max(...others) : null;
         const alpha = acc.status === 'ok' ? 1 : 0.45;
-        drawGauge(cr, 0, y, width, BAR_H, head, acc.severity || severityOf(head), 0.25, mark, alpha);
+        drawGauge(cr, 0, y, width, BAR_H, head, acc.severity || severityOf(head), 0.25, alpha);
         if (acc.active)
             underline(cr, 0, height - 2, width);
         cr.$dispose();
@@ -424,7 +415,7 @@ class LlmIndicator extends PanelMenu.Button {
             bar.connect('repaint', area => {
                 const [w, h] = area.get_surface_size();
                 const cr = area.get_context();
-                drawGauge(cr, 0, 0, w, h, pct, severityOf(pct), 0.3, null);
+                drawGauge(cr, 0, 0, w, h, pct, severityOf(pct), 0.3);
                 cr.$dispose();
             });
             row.add_child(bar);

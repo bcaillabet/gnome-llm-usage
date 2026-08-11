@@ -102,9 +102,11 @@ cas le profil décroche silencieusement du partage. Vérifier avec
 
 ## Lecture des jauges
 
-Remplissage = fenêtre la plus consommée du compte. Le petit repère clair sur la jauge
-marque l'autre fenêtre quand elle en dit autre chose. Vert < 60 %, ambre ≥ 60 %,
-rouge ≥ 90 %. Un tiret ambre à la place d'une jauge = compte indisponible.
+Remplissage = fenêtre la plus consommée du compte. Vert < 60 %, ambre ≥ 60 %,
+rouge ≥ 90 %. Le trait sous une jauge désigne le compte actif dans VSCode : le
+pourcentage affiché à droite est le sien. Une jauge atténuée montre des valeurs
+datées (dernière collecte réussie), un tiret ambre un compte sans aucune valeur
+connue.
 
 ## Dépannage
 
