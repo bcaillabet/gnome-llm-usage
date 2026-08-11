@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""Choisit le compte Claude utilisé par l'extension VSCode.
+
+Écrit CLAUDE_CONFIG_DIR dans `claudeCode.environmentVariables` des réglages
+utilisateur VSCode. Les sessions Claude déjà ouvertes gardent leur compte ;
+les suivantes prennent le nouveau.
+
+    claude-account              montre le compte actif et la liste
+    claude-account b            bascule sur ~/.claude-b
+    claude-account principal      revient sur ~/.claude (compte par défaut)
+"""
+
+import glob
+import json
+import os
+import shutil
+import sys
+
+HOME = os.path.expanduser("~")
+SETTINGS = os.path.join(HOME, ".config", "Code", "User", "settings.json")
+KEY = "claudeCode.environmentVariables"
+VAR = "CLAUDE_CONFIG_DIR"
+LABELS = os.path.join(
+    os.environ.get("XDG_CACHE_HOME") or os.path.join(HOME, ".cache"),
+    "llm-usage", "labels.json")
+
+
+def accounts():
+    """Profils présents, même ordre que le widget : principal puis ~/.claude-*."""
+    found = []
+    main = os.path.join(HOME, ".claude")
+    if os.path.exists(os.path.join(main, ".credentials.json")):
+        found.append(("claude", main))
+    for path in sorted(glob.glob(os.path.join(HOME, ".claude-*"))):
+        if os.path.isdir(path) and os.path.exists(os.path.join(path, ".credentials.json")):
+            found.append((os.path.basename(path).lstrip("."), path))
+    return found
+
+
+def labels():
+    try:
+        with open(LABELS) as fh:
+            return {k: v.get("label", k) for k, v in json.load(fh).items()}
+    except Exception:
+        return {}
+
+
+def read_settings():
+    try:
+        with open(SETTINGS) as fh:
+            return json.load(fh)
+    except FileNotFoundError:
+        return {}
+    except json.JSONDecodeError as exc:
+        sys.exit(f"réglages VSCode illisibles ({SETTINGS}) : {exc}")
+
+
+def active_dir(settings):
+    for entry in settings.get(KEY) or []:
+        if entry.get("name") == VAR and entry.get("value"):
+            return os.path.realpath(os.path.expanduser(entry["value"]))
+    return os.path.realpath(os.path.join(HOME, ".claude"))
+
+
+def resolve(query, found):
+    q = query.lower().lstrip(".")
+    names = labels()
+    exact = [a for a in found if a[0].lower() == q or a[0].lower() == "claude-" + q]
+    if exact:
+        return exact[0]
+    partial = [a for a in found
+               if q in a[0].lower() or q in names.get(a[0], "").lower()]
+    if len(partial) == 1:
+        return partial[0]
+    if len(partial) > 1:
+        sys.exit("« %s » correspond à plusieurs comptes : %s"
+                 % (query, ", ".join(a[0] for a in partial)))
+    sys.exit("compte inconnu : %s (connus : %s)"
+             % (query, ", ".join(a[0] for a in found)))
+
+
+def show(found, settings):
+    current = active_dir(settings)
+    names = labels()
+    for acc_id, path in found:
+        mark = "→" if os.path.realpath(path) == current else " "
+        print("%s %-16s %-12s %s" % (mark, acc_id, names.get(acc_id, ""), path))
+
+
+def switch(target, settings):
+    acc_id, path = target
+    entries = [e for e in (settings.get(KEY) or []) if e.get("name") != VAR]
+    entries.append({"name": VAR, "value": path})
+    settings[KEY] = entries
+
+    os.makedirs(os.path.dirname(SETTINGS), exist_ok=True)
+    if os.path.exists(SETTINGS):
+        shutil.copy2(SETTINGS, SETTINGS + ".claude-account.bak")
+    tmp = SETTINGS + ".tmp"
+    with open(tmp, "w") as fh:
+        json.dump(settings, fh, indent=4, ensure_ascii=False)
+        fh.write("\n")
+    os.replace(tmp, SETTINGS)
+
+    name = labels().get(acc_id, acc_id)
+    print("compte actif : %s (%s)" % (name or acc_id, path))
+    print("les sessions Claude déjà ouvertes gardent l'ancien compte ; "
+          "ouvre-en une nouvelle pour basculer.")
+
+
+def main(argv):
+    found = accounts()
+    if not found:
+        sys.exit("aucun profil Claude trouvé")
+    settings = read_settings()
+    if len(argv) < 2:
+        show(found, settings)
+        return 0
+    switch(resolve(argv[1], found), settings)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

@@ -1,0 +1,12 @@
+{
+  "uuid": "llm-usage@local",
+  "name": "Consommation IA",
+  "description": "Consommation des comptes Claude et ChatGPT dans la barre du haut : une jauge par compte, panneau détaillé avec les fenêtres de quota et les heures de remise à zéro.",
+  "version": 1,
+  "shell-version": [
+    "45",
+    "46",
+    "47",
+    "48"
+  ]
+}
