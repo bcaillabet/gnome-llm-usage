@@ -88,21 +88,26 @@ function underline(cr, x, y, w) {
     cr.fill();
 }
 
+/* « il reste tant » puis l'heure exacte. Le jour de la semaine serait
+   redondant : le compteur dit déjà à quelle distance on est. */
 function formatReset(epoch) {
     if (!epoch)
         return '';
-    const now = GLib.DateTime.new_now_local();
-    const then = GLib.DateTime.new_from_unix_local(epoch);
-    const hours = (epoch - now.to_unix()) / 3600;
-    if (hours < 0)
+    const left = Math.floor(epoch - GLib.DateTime.new_now_local().to_unix());
+    if (left <= 0)
         return 'imminent';
-    if (hours < 20)
-        return then.format('%H:%M');
-    /* L'heure reste affichée au-delà de la journée : deux comptes au même
-       pourcentage se distinguent souvent par elle seule. */
-    if (hours < 7 * 24)
-        return then.format('%a %H:%M');
-    return then.format('%d/%m %H:%M');
+
+    let remaining;
+    if (left < 3600) {
+        remaining = `${Math.max(1, Math.round(left / 60))} min`;
+    } else if (left < 86400) {
+        const h = Math.floor(left / 3600);
+        remaining = `${h} h ${String(Math.floor((left % 3600) / 60)).padStart(2, '0')}`;
+    } else {
+        const d = Math.floor(left / 86400);
+        remaining = `${d} j ${Math.floor((left % 86400) / 3600)} h`;
+    }
+    return `${remaining} · ${GLib.DateTime.new_from_unix_local(epoch).format('%H:%M')}`;
 }
 
 const LlmIndicator = GObject.registerClass(
@@ -139,7 +144,12 @@ class LlmIndicator extends PanelMenu.Button {
         this._buildMenu();
 
         this.menu.connect('open-state-changed', (_m, open) => {
-            if (open && this._isStale())
+            if (!open)
+                return;
+            /* Les compteurs se recalculent à l'ouverture : sans ça ils
+               afficheraient l'écart figé à la dernière collecte. */
+            this._buildMenu();
+            if (this._isStale())
                 this._collect();
         });
 
