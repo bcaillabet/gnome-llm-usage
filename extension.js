@@ -88,6 +88,13 @@ function drawGauge(cr, x, y, w, h, percent, sev, trackAlpha, markPercent, fillAl
     }
 }
 
+/* Trait sous la jauge du compte actif : le pourcentage de la barre est le sien. */
+function underline(cr, x, y, w) {
+    roundRect(cr, x, y, w, 2, 1);
+    cr.setSourceRGBA(1, 1, 1, 0.55);
+    cr.fill();
+}
+
 function formatReset(epoch) {
     if (!epoch)
         return '';
@@ -226,14 +233,15 @@ class LlmIndicator extends PanelMenu.Button {
             area.queue_repaint();
         });
 
-        /* Les valeurs périmées comptent quand même : le pire pourcentage ne doit
-           pas sauter parce qu'une requête a échoué. Le libellé s'atténue alors. */
+        /* Le chiffre est celui du compte actif — le même que la coche du panneau,
+           et sa jauge porte un trait. À défaut, le plus consommé.
+           Les valeurs périmées comptent : un chiffre daté vaut mieux qu'un tiret. */
         const known = state.accounts.filter(a => typeof a.headline === 'number');
-        const fresh = known.some(a => a.status === 'ok');
-        const worst = known.length ? Math.max(...known.map(a => a.headline)) : null;
-        this._label.text = worst === null ? '—' : `${Math.round(worst)}%`;
-        this._label.style_class = (worst === null || !fresh)
-            ? 'llm-panel-pct llm-dim' : 'llm-panel-pct';
+        const shown = known.find(a => a.active)
+            ?? known.reduce((a, b) => (b.headline > (a?.headline ?? -1) ? b : a), null);
+        this._label.text = shown ? `${Math.round(shown.headline)}%` : '—';
+        this._label.style_class = (shown && shown.status === 'ok')
+            ? 'llm-panel-pct' : 'llm-panel-pct llm-dim';
 
         this._buildMenu();
     }
@@ -276,6 +284,8 @@ class LlmIndicator extends PanelMenu.Button {
             cr.rectangle(width / 2 - 4, y + BAR_H / 2 - 0.75, 8, 1.5);
             cr.setSourceRGBA(0.96, 0.76, 0.07, 0.9);
             cr.fill();
+            if (acc?.active)
+                underline(cr, 0, height - 2, width);
             cr.$dispose();
             return;
         }
@@ -285,6 +295,8 @@ class LlmIndicator extends PanelMenu.Button {
         const mark = others.length ? Math.max(...others) : null;
         const alpha = acc.status === 'ok' ? 1 : 0.45;
         drawGauge(cr, 0, y, width, BAR_H, head, acc.severity || severityOf(head), 0.25, mark, alpha);
+        if (acc.active)
+            underline(cr, 0, height - 2, width);
         cr.$dispose();
     }
 

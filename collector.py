@@ -261,8 +261,13 @@ def claude_label(account_id, token, cached, subscription):
 
 def probe_claude(account, labels):
     config_dir = os.path.expanduser(account["config_dir"])
-    out = {"id": account["id"], "kind": "claude", "label": account.get("label") or account["id"],
-           "sub": "", "windows": [], "extra": None}
+    # Le nom vient du cache tant qu'on n'a pas mieux : un compte injoignable
+    # doit rester son vrai nom, pas retomber sur son identifiant de dossier.
+    known = labels.get(account["id"]) or {}
+    out = {"id": account["id"], "kind": "claude",
+           "label": account.get("label") or known.get("label") or account["id"],
+           "sub": known.get("sub", ""), "email": known.get("email", ""),
+           "windows": [], "extra": None}
 
     if backoff_active(account["id"]):
         out["status"] = "throttled"
@@ -396,10 +401,13 @@ def codex_token(auth_file):
         return got["access_token"], blk.get("account_id") or account, None
 
 
-def probe_codex(account, _labels):
+def probe_codex(account, labels):
     auth_file = os.path.expanduser(account["auth_file"])
-    out = {"id": account["id"], "kind": "codex", "label": account.get("label") or "ChatGPT",
-           "sub": "", "windows": [], "extra": None}
+    known = labels.get(account["id"]) or {}
+    out = {"id": account["id"], "kind": "codex",
+           "label": account.get("label") or known.get("label") or "ChatGPT",
+           "sub": known.get("sub", ""), "email": known.get("email", ""),
+           "windows": [], "extra": None}
 
     if backoff_active(account["id"]):
         out["status"] = "throttled"
@@ -431,6 +439,8 @@ def probe_codex(account, _labels):
     plan = (usage.get("plan_type") or "").capitalize()
     out["sub"] = " · ".join(x for x in ["Perso", plan] if x)
     out["email"] = usage.get("email", "")
+    labels[account["id"]] = {"label": out["label"], "sub": out["sub"],
+                             "email": out["email"], "at": time.time()}
 
     rl = usage.get("rate_limit") or {}
     for key, active in (("primary_window", True), ("secondary_window", False)):
