@@ -65,8 +65,8 @@ Ils sont découverts tout seuls, aucune configuration nécessaire :
 L'ordre des jauges suit l'ordre de découverte : `~/.claude` d'abord, puis les
 `~/.claude-*` par ordre alphabétique, ChatGPT en dernier.
 
-Pour ajouter un deuxième compte Claude, il suffit de le connecter dans son propre
-dossier de configuration — la jauge apparaît à la collecte suivante :
+Pour suivre plusieurs abonnements distincts, il suffit de connecter chacun dans son
+propre dossier de configuration — la jauge apparaît à la collecte suivante :
 
 ```bash
 CLAUDE_CONFIG_DIR=~/.claude-b claude   # puis /login dans la session
@@ -96,7 +96,7 @@ découverte automatique est alors désactivée :
 {
   "accounts": [
     {"id": "b",   "kind": "claude", "config_dir": "~/.claude-b", "label": "Compte B"},
-    {"id": "gpt",   "kind": "codex",  "auth_file": "~/.codex/auth.json", "label": "ChatGPT"}
+    {"id": "gpt", "kind": "codex",  "auth_file": "~/.codex/auth.json", "label": "ChatGPT"}
   ]
 }
 ```
@@ -110,7 +110,7 @@ commande :
 
 ```bash
 claude-account            # liste les comptes, → marque l'actif
-claude-account b         # bascule
+claude-account b          # bascule
 claude-account claude     # revient au compte principal
 ```
 
