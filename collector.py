@@ -261,8 +261,8 @@ def claude_label(account_id, token, cached, subscription):
 
 def probe_claude(account, labels):
     config_dir = os.path.expanduser(account["config_dir"])
-    # Le nom vient du cache tant qu'on n'a pas mieux : un compte injoignable
-    # doit rester son vrai nom, pas retomber sur son identifiant de dossier.
+    # Le nom vient du cache tant qu'on n'a pas mieux : un compte injoignable doit
+    # garder le nom qu'on lui connaît, pas retomber sur son identifiant de dossier.
     known = labels.get(account["id"]) or {}
     out = {"id": account["id"], "kind": "claude",
            "label": account.get("label") or known.get("label") or account["id"],

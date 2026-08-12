@@ -7,7 +7,7 @@ les suivantes prennent le nouveau.
 
     claude-account              montre le compte actif et la liste
     claude-account b            bascule sur ~/.claude-b
-    claude-account principal      revient sur ~/.claude (compte par défaut)
+    claude-account claude       revient sur ~/.claude (compte par défaut)
 """
 
 import glob
