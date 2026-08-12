@@ -5,7 +5,7 @@ compte, un panneau détaillé au clic, et de quoi changer le compte Claude actif
 VSCode sans toucher à un fichier de configuration.
 
 <p align="center">
-  <img src="docs/barre.png" alt="Trois comptes Claude et un compte ChatGPT dans la barre GNOME" width="440">
+  <img src="docs/barre.png" alt="Deux comptes Claude et un compte ChatGPT dans la barre GNOME" width="360">
 </p>
 
 Pas de dépendance : GJS pour le widget, Python 3 de la bibliothèque standard pour la
