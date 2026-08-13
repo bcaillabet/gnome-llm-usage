@@ -24,6 +24,32 @@ LABELS = os.path.join(
     os.environ.get("XDG_CACHE_HOME") or os.path.join(HOME, ".cache"),
     "llm-usage", "labels.json")
 
+# Dossiers d'historique que tous les profils partagent avec le compte principal :
+# une seule liste de sessions dans /resume, quel que soit le compte actif. Le
+# reste du profil (réglages, agents, compétences, identifiants) reste cloisonné.
+SHARED = ("projects", "file-history")
+
+
+def share_history(path):
+    """Fait pointer les dossiers d'historique de `path` vers ceux de ~/.claude.
+
+    Ne touche qu'aux noms absents : un dossier déjà présent peut contenir des
+    sessions, et les fusionner n'est pas le travail de ce script. Silencieux —
+    un partage raté ne doit pas empêcher de changer de compte.
+    """
+    main = os.path.join(HOME, ".claude")
+    if os.path.realpath(path) == os.path.realpath(main):
+        return
+    for name in SHARED:
+        source = os.path.join(main, name)
+        link = os.path.join(path, name)
+        if not os.path.isdir(source) or os.path.lexists(link):
+            continue
+        try:
+            os.symlink(source, link)
+        except OSError:
+            pass
+
 
 def accounts():
     """Profils présents, même ordre que le widget : principal puis ~/.claude-*."""
@@ -34,6 +60,8 @@ def accounts():
     for path in sorted(glob.glob(os.path.join(HOME, ".claude-*"))):
         if os.path.isdir(path) and os.path.exists(os.path.join(path, ".credentials.json")):
             found.append((os.path.basename(path).lstrip("."), path))
+    for _, path in found:
+        share_history(path)
     return found
 
 

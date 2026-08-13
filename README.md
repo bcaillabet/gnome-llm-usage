@@ -72,6 +72,12 @@ propre dossier de configuration — la jauge apparaît à la collecte suivante :
 CLAUDE_CONFIG_DIR=~/.claude-b claude   # puis /login dans la session
 ```
 
+**Historique partagé** — `claude-account` fait pointer `projects/` et `file-history/` de
+chaque profil vers ceux de `~/.claude`, pour que `/resume` propose les mêmes sessions quel
+que soit le compte actif. Le reste du profil reste cloisonné : réglages, agents,
+compétences et identifiants. Un dossier déjà présent n'est jamais remplacé — si un profil a
+déjà son propre historique, fusionne-le à la main avant que le partage puisse s'installer.
+
 Un jeton expiré est renouvelé automatiquement (verrou + écriture atomique, comme le fait
 Claude Code lui-même). Si le renouvellement échoue, le compte affiche « reconnexion
 requise » et **rien n'est écrasé**.
